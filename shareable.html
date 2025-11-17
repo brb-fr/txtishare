@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Txtishare -> Viewer</title>
+<style>
+/* Top bar */
+.topbar {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%;
+    background-color: #111111;
+    color: #ffffff;
+    padding: 10px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    z-index: 1000;
+}
+.topbar a {
+    color: #1d4ed8;
+    margin-right: 40px;
+    text-decoration: none;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.topbar a:hover {
+    text-decoration: underline;
+}
+.topbar .username {
+    font-weight: 600;
+}
+/* Main content */
+body {
+    margin: 0;
+    padding-top: 60px; /* space for fixed topbar */
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background-color: #121212;
+    color: #ffffff;
+}
+
+.container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+h1 {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+/* Textarea */
+#textDisplay {
+    width: 100%;
+    max-width: 600px;
+    padding: 10px;
+    font-size: 1em;
+    background-color: #111111;
+    color: #ffffff;
+    border: 1px solid #44475a;
+    border-radius: 6px;
+    resize: none;
+    box-sizing: border-box;
+    margin-bottom: 10px;
+}
+
+/* Shared by info */
+#authorInfo {
+    font-size: 0.95em;
+    color: #a0a0a0;
+    margin-bottom: 20px;
+}
+
+/* Footer */
+footer {
+    margin-top: 32.58vh;
+    text-align: center;
+    color: rgba(125,125,125,0.3);
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <div class="username" id="usernameDisplay">Loading...</div>
+    <div id="logoutContainer"><a href="#" id="logoutBtn">Home</a></div>
+</div>
+
+<div class="container">
+    <h1>Shareable</h1>
+    <div id="authorInfo">Shared by <span id="authorName"></span></div>
+    <textarea id="textDisplay" rows="10" readonly></textarea>
+</div>
+
+
+<script>
+// Elements
+const usernameDisplay = document.getElementById('usernameDisplay');
+const logoutContainer = document.getElementById('logoutContainer');
+const logoutBtn = document.getElementById('logoutBtn');
+const textDisplay = document.getElementById('textDisplay');
+const authorName = document.getElementById('authorName');
+
+// Get token
+const token = document.cookie.split('; ').find(row => row.startsWith('token='))?.split('=')[1];
+
+// Get shareable id from query
+const params = new URLSearchParams(window.location.search);
+const shareId = params.get('id');
+
+// Handle not logged in
+if(!token){
+    usernameDisplay.textContent = "Not logged in";
+    logoutBtn.textContent = "Login";
+    logoutBtn.href = "/login";
+} else {
+    // Fetch username
+    fetch('/api/user', {
+        method: 'GET',
+        headers: {'Authorization': `Bearer ${token}`}
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.username){
+            usernameDisplay.textContent = data.username;
+        } else {
+            usernameDisplay.textContent = "Error";
+        }
+    })
+    .catch(err => { usernameDisplay.textContent = "Error"; });
+}
+
+// Fetch shareable text
+if(!shareId){
+    textDisplay.value = "Shareable not found or ID not specified.";
+    authorName.textContent = "404";
+} else {
+    fetch(`/api/share`, {
+        method: 'GET',
+        headers: {"id": `${shareId}`}
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.text && data.username){
+            textDisplay.value = data.text;
+            authorName.textContent = data.username;
+        } else {
+            textDisplay.value = "Shareable not found or ID not specified.";
+            authorName.textContent = "404";
+        }
+    })
+    .catch(err => {
+        textDisplay.value = "Shareable not found or ID not specified.";
+        authorName.textContent = "404";
+    });
+}
+
+// Logout
+logoutBtn.onclick = (e) => {
+    if(logoutBtn.textContent === "Home"){
+        e.preventDefault();
+        window.location.href = '/';
+    }
+}
+</script>
+
+</body>
+</html>

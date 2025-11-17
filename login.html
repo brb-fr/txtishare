@@ -1,0 +1,270 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Txtishare -> Login/Register</title>
+<style>
+/* Reset & basic */
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    background-color: #121212; /* dark background */
+    color: #ffffff;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Wrapper and container */
+.container-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 10px;
+    box-sizing: border-box;
+}
+.container {
+    background-color: transparent;
+    padding: 0;
+    width: 100%;
+    max-width: 600px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Title */
+h2 {
+    font-size: 1.8em;
+    margin: 0 0 25px 0;
+    text-align: center;
+}
+
+/* Input fields */
+.input-field {
+    width: 100%;
+    margin-bottom: 12px;
+}
+input[type="text"], input[type="password"] {
+    width: 100%;
+    padding: 14px 20px;
+    font-size: 1.2em;
+    border-radius: 6px;
+    border: 1px solid #44475a;
+    background-color: #111111;
+    color: #ffffff;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+input[type="text"]::placeholder, input[type="password"]::placeholder {
+    color: #b0b0b0;
+}
+input:focus {
+    outline: none;
+    border-color: #1d4ed8;
+    box-shadow: 0 0 0 2px rgba(29,78,216,0.3);
+}
+
+/* Submit button */
+button {
+    width: 100%;
+    padding: 14px 20px;
+    margin-top: 10px;
+    background-color: #1d4ed8;
+    color: #ffffff;
+    font-size: 1.2em;
+    font-weight: 600;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+button:hover {
+    background-color: #0f3ea8;
+    transform: translateY(-1px);
+}
+button:active {
+    transform: translateY(0);
+}
+
+/* Toggle link above message */
+.toggle {
+    margin: 10px 0 5px 0;
+    cursor: pointer;
+    font-size: 0.95em;
+    color: #a0a0a0;
+    text-align: center;
+    width: 100%;
+}
+.toggle:hover {
+    color: #ffffff;
+    text-decoration: underline;
+}
+
+/* Error / message */
+.message {
+    margin-top: 20px;
+    min-height: 1.4em;
+    margin-bottom: 15px;
+    font-size: 0.95em;
+    text-align: center;
+    color: red;
+    word-break: break-word;
+}
+
+/* Success modal */
+#successModal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.8);
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+    padding: 15px;
+    box-sizing: border-box;
+}
+#successContent {
+    background: #111111;
+    padding: 30px 25px;
+    border-radius: 12px;
+    max-width: 500px;
+    width: 100%;
+    text-align: center;
+    animation: fadeIn 0.3s ease;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+}
+#successContent button {
+    margin-top: 15px;
+    width: 100%;
+    background-color: #1d4ed8;
+}
+
+/* Animations */
+@keyframes fadeIn { from {opacity:0;} to {opacity:1;} }
+
+/* Mobile responsiveness */
+@media (max-width: 480px) {
+    .container { padding: 20px 15px; }
+    input[type="text"], input[type="password"], button {
+        width: 100%;
+    }
+    #successContent { width: 100%; padding: 25px 20px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container-wrapper">
+<div class="container">
+    <h2 id="formTitle">Welcome Back</h2>
+
+    <div class="input-field">
+        <input type="text" placeholder="Username" id="username" autocomplete="username">
+    </div>
+    <div class="input-field">
+        <input type="password" placeholder="Password" id="password" autocomplete="current-password">
+    </div>
+
+    <button id="submitBtn">Login</button>
+    <div class="message" id="message"></div>
+    <a class="toggle" id="toggleMode" onclick="switchMode()">Need an account? Register</a>
+
+    
+</div>
+</div>
+
+<!-- Success Modal -->
+<div id="successModal">
+    <div id="successContent">
+        <div id="successMessage"></div><br>
+        <button id="continueBtn">Continue</button>
+    </div>
+</div>
+
+<script>
+let isRegister = false; // start in login mode
+
+const formTitle = document.getElementById('formTitle')
+const submitBtn = document.getElementById('submitBtn')
+const toggleMode = document.getElementById('toggleMode')
+const messageDiv = document.getElementById('message')
+const successModal = document.getElementById('successModal')
+const successMessage = document.getElementById('successMessage')
+const continueBtn = document.getElementById('continueBtn')
+
+toggleMode.onclick = () => {
+    isRegister = !isRegister
+    formTitle.textContent = isRegister ? 'Welcome' : 'Welcome Back'
+    submitBtn.textContent = isRegister ? 'Register' : 'Login'
+    toggleMode.textContent = isRegister ? 'Already have an account? Login' : 'Need an account? Register'
+    messageDiv.textContent = ''
+    successModal.style.display = 'none'
+    document.getElementById('password').setAttribute('autocomplete', isRegister ? 'new-password' : 'current-password')
+}
+
+submitBtn.onclick = async () => {
+    const username = document.getElementById('username').value.trim()
+    const password = document.getElementById('password').value.trim()
+    if(!username || !password){
+        messageDiv.style.color='red'
+        messageDiv.textContent='Please fill both fields'
+        return
+    }
+    messageDiv.style.color='#002a4e'
+    messageDiv.textContent = isRegister ? 'Registering...' : 'Logging in...'
+
+    try{
+        const endpoint = isRegister ? '/api/register' : '/api/login'
+        const res = await fetch(endpoint, {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({"username":username, "password":password})
+        })
+        const data = await res.json()
+        console.log(data)
+        if(res.status===200 && data.token){
+            document.cookie = `token=${data.token}; path=/; max-age=${30*24*60*60}`
+            const title = isRegister?'Account registered':'Log in successful'
+            successMessage.innerHTML = `<b>${title}</b><br><br>Click below to continue.`
+            successModal.style.display='flex'
+            messageDiv.textContent=''
+        } else if(data.message){
+            messageDiv.style.color=res.status===380?'orange':'red'
+            messageDiv.textContent=data.message
+        } else {
+            messageDiv.style.color='red'
+            messageDiv.textContent='Unknown error'
+        }
+    }catch(err){
+        messageDiv.style.color='red'
+        messageDiv.textContent='Error: '+err
+    }
+}
+
+continueBtn.onclick=()=>{ window.location.href='/' }
+// simple function to get a cookie by name
+function getCookie(name) {
+    const value = "; " + document.cookie;
+    const parts = value.split("; " + name + "=");
+    if (parts.length === 2) return parts.pop().split(";").shift();
+    return null;
+}
+
+// redirect if token exists
+const token = getCookie("token");
+if (token) {
+    window.location.href = "/";
+}
+</script>
+
+</body>
+</html>
+

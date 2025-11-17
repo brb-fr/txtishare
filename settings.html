@@ -1,0 +1,237 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Txtishare -> Settings</title>
+
+<style>
+body {
+	margin: 0;
+	padding-top: 60px;
+	font-family: "Segoe UI", Roboto, Arial, sans-serif;
+	background-color: #121212;
+	color: #ffffff;
+}
+
+/* Top bar */
+.topbar {
+	position: fixed;
+	top: 0; left: 0;
+	width: 100%;
+	background-color: #111111;
+	color: #ffffff;
+	padding: 10px 20px;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+	z-index: 1000;
+}
+.topbar a {
+	color: #1d4ed8;
+	margin-right: 40px;
+	text-decoration: none;
+	font-weight: 600;
+}
+
+/* Container */
+.container {
+	max-width: 600px;
+	margin: 0 auto;
+	padding: 20px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+/* Username and PFP side by side */
+.user-pfp-row {
+	display: flex;
+	align-items: center;
+	width: 100%;
+	max-width: 500px;
+	margin: 10px auto;
+	justify-content: space-between;
+}
+
+/* Username field */
+input[type="text"] {
+	width: 60%;
+	padding: 10px;
+	margin-right: 20px;
+	border-radius: 6px;
+	border: 1px solid #44475a;
+	background: #111111;
+	color: white;
+	font-size: 1em;
+}
+
+/* PFP stuff */
+.pfp-container {
+	width: 128px;
+	height: 128px;
+}
+#pfpPreview {
+	width: 128px;
+	height: 128px;
+	border-radius: 8px;
+	border: 2px solid #1d4ed8;
+	object-fit: cover;
+	cursor: pointer;
+}
+#pfpFile {
+	display: none;
+}
+
+/* Save button */
+button {
+	padding: 10px 25px;
+	font-size: 1em;
+	background: #1d4ed8;
+	border: none;
+	color: white;
+	border-radius: 6px;
+	margin-top: 20px;
+	cursor: pointer;
+}
+button:hover {
+	background: #0f3ea8;
+}
+
+/* Message */
+#saveResult {
+	margin-top: 20px;
+	text-align: center;
+	min-height: 1.4em;
+}
+</style>
+</head>
+
+<body>
+
+<!-- Top Bar -->
+<div class="topbar">
+	<div id="usernameDisplay">Loading...</div>
+	<div><a href="/">Home</a></div>
+</div>
+
+<div class="container">
+
+	<h1 style="text-align:center;">Settings</h1>
+
+	<!-- Username and PFP side by side -->
+	<div class="user-pfp-row">
+		<input id="usernameField" type="text" placeholder="Username">
+		<div class="pfp-container">
+			<img id="pfpPreview">
+			<input type="file" id="pfpFile" accept="image/*">
+		</div>
+	</div>
+
+	<div style="text-align:center;">
+		<button id="saveBtn">Save Changes</button>
+		<p id="saveResult"></p>
+	</div>
+
+</div>
+
+<script>
+// --- Get user token ---
+const token = document.cookie.split('; ')
+	.find(r => r.startsWith('token='))?.split('=')[1];
+
+// Redirect if no token
+if (!token) window.location.href = "/login";
+
+// Load username and pfp if send_pfp header true
+fetch("/api/user", {
+	method: "GET",
+	headers: { 
+		"Authorization": `Bearer ${token}`,
+		"send_pfp": "true"
+	}
+})
+.then(r => r.json())
+.then(d => {
+	if (d.username) {
+		document.getElementById("usernameDisplay").textContent = d.username;
+		document.getElementById("usernameField").value = d.username;
+		if(d.pfp) document.getElementById("pfpPreview").src = `data:image/png;base64,${d.pfp}`;
+	}
+});
+
+// Profile picture click â†’ open file picker
+document.getElementById("pfpPreview").onclick = () => {
+	document.getElementById("pfpFile").click();
+};
+
+// Store resized base48
+let resizedBase48 = null;
+
+// Update preview and resize image to 48x48 before sending
+document.getElementById("pfpFile").onchange = (e) => {
+	const file = e.target.files[0];
+	if (!file) return;
+
+	const reader = new FileReader();
+	reader.onload = (ev) => {
+		const img = new Image();
+		img.onload = () => {
+			const canvas = document.createElement("canvas");
+			canvas.width = 48;
+			canvas.height = 48;
+			const ctx = canvas.getContext("2d");
+			ctx.drawImage(img, 0, 0, 48, 48);
+			resizedBase48 = canvas.toDataURL("image/png");
+			document.getElementById("pfpPreview").src = resizedBase48;
+		};
+		img.src = ev.target.result;
+	};
+	reader.readAsDataURL(file);
+};
+
+// Save button
+document.getElementById("saveBtn").onclick = async () => {
+	const newName = document.getElementById("usernameField").value.trim();
+	const saveResult = document.getElementById("saveResult");
+
+	// Client-side validation
+	if (!newName) {
+		saveResult.style.color = 'red';
+		saveResult.textContent = "Username cannot be empty.";
+		return;
+	}
+
+	// Send update
+	fetch("/api/user", {
+		method: "PATCH",
+		headers: {
+			"Authorization": `Bearer ${token}`,
+			"Content-Type": "application/json"
+		},
+		body: JSON.stringify({
+			username: newName,
+			pfp: resizedBase48 // may be null if not changed
+		})
+	})
+	.then(async r => {
+		const data = await r.json();
+		if(r.status === 200){
+			saveResult.style.color = 'green';
+			saveResult.textContent = data.message || "Saved successfully!";
+		}else{
+			saveResult.style.color = 'orange';
+			saveResult.textContent = data.message || `Error ${r.status}`;
+		}
+	})
+	.catch(err => {
+		saveResult.style.color = 'red';
+		saveResult.textContent = "Error: " + err;
+	});
+};
+</script>
+
+</body>
+</html>
